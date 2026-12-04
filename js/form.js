@@ -1,5 +1,7 @@
 import { resetScale } from './scale.js';
 import { resetEffects } from './effects.js';
+import { sendData } from './api.js';
+import { showSuccess, showError } from './messages.js';
 
 const uploadForm = document.querySelector('.img-upload__form');
 const uploadInput = uploadForm.querySelector('.img-upload__input');
@@ -90,14 +92,18 @@ uploadForm.addEventListener('submit', (event) => {
   event.preventDefault();
 
   const isValid = pristine.validate();
+  if (!isValid) {return;}
 
-  if (isValid) {
-    // eslint-disable-next-line no-console
-    console.log('Форма заполнена верно! Можно отправлять на сервер.');
-  } else {
-    // eslint-disable-next-line no-console
-    console.log('Есть ошибки в заполнении формы.');
-  }
+  const formData = new FormData(uploadForm);
+
+  sendData(formData)
+    .then(() => {
+      closeUploadForm();
+      showSuccess();
+    })
+    .catch(() => {
+      showError();
+    });
 });
 
 
