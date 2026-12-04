@@ -1,7 +1,14 @@
-import { renderPictures } from './picture.js';
-import { createPhotos } from './photos.js';
 import './form.js';
+import { renderPictures } from './picture.js';
+import { getData } from './api.js';
 
-const photos = createPhotos();
 
-renderPictures(photos);
+getData()
+  .then((photos) => {
+    renderPictures(photos);
+  })
+  .catch((error) => {
+    // eslint-disable-next-line no-console
+    console.error(error);
+  });
+
