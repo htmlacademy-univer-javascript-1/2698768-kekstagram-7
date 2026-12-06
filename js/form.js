@@ -4,6 +4,7 @@ import { sendData } from './api.js';
 import { showSuccess, showError } from './messages.js';
 
 const uploadForm = document.querySelector('.img-upload__form');
+const uploadPreview = uploadForm.querySelector('.img-upload__preview img');
 const uploadInput = uploadForm.querySelector('.img-upload__input');
 const uploadOverlay = uploadForm.querySelector('.img-upload__overlay');
 const cancelButton = uploadForm.querySelector('.img-upload__cancel');
@@ -38,6 +39,9 @@ const closeUploadForm = () => {
 
 uploadInput.addEventListener('change', () => {
   if (uploadInput.files.length > 0) {
+    const file = uploadInput.files[0];
+    const imageUrl = URL.createObjectURL(file);
+    uploadPreview.src = imageUrl;
     openUploadForm();
   }
 });
