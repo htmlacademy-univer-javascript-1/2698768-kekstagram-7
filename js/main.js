@@ -1,7 +1,7 @@
 import './form.js';
 import { renderPictures } from './picture.js';
 import { getData } from './api.js';
-import { initFilters } from './filters.js'; // раскомментируешь, когда создадишь filters.js
+import { initFilters } from './filters.js';
 
 getData()
   .then((photos) => {
@@ -12,3 +12,4 @@ getData()
     // eslint-disable-next-line no-console
     console.error(error);
   });
+
