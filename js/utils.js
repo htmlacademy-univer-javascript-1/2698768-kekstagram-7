@@ -1,14 +1,19 @@
-export const getRandomInteger = (min, max) =>
-  Math.floor(Math.random() * (max - min + 1)) + min;
+const HIDDEN_CLASS = 'hidden';
+const MODAL_OPEN_CLASS = 'modal-open';
+const ESCAPE_KEY = 'Escape';
+const DEFAULT_TIMEOUT_DELAY = 500;
 
-export const getRandomElement = (array) =>
-  array[getRandomInteger(0, array.length - 1)];
+function isEscapeKey(event) {
+  return event.key === ESCAPE_KEY;
+}
 
-export function debounce(callback, timeoutDelay = 500) {
+function debounce(callback, timeoutDelay = DEFAULT_TIMEOUT_DELAY) {
   let timeoutId;
 
-  return (...rest) => {
+  return (...args) => {
     clearTimeout(timeoutId);
-    timeoutId = setTimeout(() => callback.apply(this, rest), timeoutDelay);
+    timeoutId = setTimeout(() => callback.apply(this, args), timeoutDelay);
   };
 }
+
+export { HIDDEN_CLASS, MODAL_OPEN_CLASS, isEscapeKey, debounce };
