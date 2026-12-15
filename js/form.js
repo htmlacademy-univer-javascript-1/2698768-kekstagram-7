@@ -1,16 +1,24 @@
 import { resetScale } from './scale.js';
 import { resetEffects } from './effects.js';
 import { sendData } from './api.js';
-import { showSuccess, showError } from './messages.js';
+import { showSuccess, showError, hasOpenMessage } from './messages.js';
+import { isEscapeKey, HIDDEN_CLASS, MODAL_OPEN_CLASS } from './utils.js';
+
+const FILE_TYPES = ['jpg', 'jpeg', 'png'];
+const MAX_HASHTAGS = 5;
+const MAX_HASHTAG_LENGTH = 20;
+const MAX_DESCRIPTION_LENGTH = 140;
+const DEFAULT_PREVIEW_SRC = 'img/upload-default-image.jpg';
 
 const uploadForm = document.querySelector('.img-upload__form');
-const uploadPreview = uploadForm.querySelector('.img-upload__preview img');
+const uploadPreviewImage = uploadForm.querySelector('.img-upload__preview img');
+const effectPreviews = document.querySelectorAll('.effects__preview');
 const uploadInput = uploadForm.querySelector('.img-upload__input');
 const uploadOverlay = uploadForm.querySelector('.img-upload__overlay');
 const cancelButton = uploadForm.querySelector('.img-upload__cancel');
+const submitButton = uploadForm.querySelector('.img-upload__submit');
 const hashtagsInput = uploadForm.querySelector('.text__hashtags');
 const descriptionInput = uploadForm.querySelector('.text__description');
-const FILE_TYPES = ['jpg', 'jpeg', 'png'];
 
 const pristine = new Pristine(uploadForm, {
   classTo: 'img-upload__field-wrapper',
@@ -18,107 +26,185 @@ const pristine = new Pristine(uploadForm, {
   errorTextClass: 'img-upload__field-wrapper__error',
 });
 
-const openUploadForm = () => {
-  uploadOverlay.classList.remove('hidden');
-  document.body.classList.add('modal-open');
-  resetScale();
-};
+function getHashtags(value) {
+  return value.trim().toLowerCase().split(/\s+/);
+}
 
-const closeUploadForm = () => {
-  uploadOverlay.classList.add('hidden');
-  document.body.classList.remove('modal-open');
-
-  uploadForm.reset();
-
-  uploadInput.value = '';
-
-  if (pristine) {
-    pristine.reset();
-  }
-  resetEffects();
-};
-
-uploadInput.addEventListener('change', () => {
-  if (uploadInput.files.length > 0) {
-    const file = uploadInput.files[0];
-    const fileName = file.name.toLowerCase();
-
-    const matches = FILE_TYPES.some((type) => fileName.endsWith(type));
-
-    if (matches) {
-      const imageUrl = URL.createObjectURL(file);
-      uploadPreview.src = imageUrl;
-      openUploadForm();
-    } else {
-      // eslint-disable-next-line no-console
-      console.error('Неверный формат файла. Выберите JPG или PNG.');
-      uploadInput.value = '';
-    }
-  }
-});
-
-cancelButton.addEventListener('click', closeUploadForm);
-
-document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') {
-    if (!uploadOverlay.classList.contains('hidden')) {
-      if (document.activeElement === hashtagsInput || document.activeElement === descriptionInput) {
-        return;
-      }
-      closeUploadForm();
-    }
-  }
-});
-
-
-const validateHashtags = (value) => {
+function validateHashtagFormat(value) {
   if (value.trim() === '') {
     return true;
   }
 
-  const hashtags = value.trim().toLowerCase().split(/\s+/);
+  const hashtags = getHashtags(value);
 
+  return hashtags.every((hashtag) => hashtag.startsWith('#')
+    && hashtag.length <= MAX_HASHTAG_LENGTH
+    && /^#[a-zа-яё0-9]+$/i.test(hashtag));
+}
 
-  if (hashtags.length > 5) {return false;}
-
-  const seen = new Set();
-
-  for (const tag of hashtags) {
-    if (!tag.startsWith('#')) {return false;}
-    if (tag === '#') {return false;}
-    if (tag.length > 20) {return false;}
-
-    if (!/^#[a-zа-яё0-9]+$/i.test(tag)) {return false;}
-    if (seen.has(tag)) {return false;}
-    seen.add(tag);
+function validateHashtagsCount(value) {
+  if (value.trim() === '') {
+    return true;
   }
 
-  return true;
-};
+  return getHashtags(value).length <= MAX_HASHTAGS;
+}
 
+function validateHashtagsUnique(value) {
+  if (value.trim() === '') {
+    return true;
+  }
 
-const validateDescription = (value) =>  value.length <= 140;
+  const hashtags = getHashtags(value);
+  const uniqueHashtags = new Set(hashtags);
 
+  return uniqueHashtags.size === hashtags.length;
+}
 
-pristine.addValidator(hashtagsInput, validateHashtags, 'Неверный формат хэштегов');
-pristine.addValidator(descriptionInput, validateDescription, 'Комментарий не должен превышать 140 символов');
+function validateDescription(value) {
+  return value.length <= MAX_DESCRIPTION_LENGTH;
+}
 
-uploadForm.addEventListener('submit', (event) => {
+pristine.addValidator(
+  hashtagsInput,
+  validateHashtagsCount,
+  `Нельзя указать больше ${MAX_HASHTAGS} хэш-тегов`,
+);
+
+pristine.addValidator(
+  hashtagsInput,
+  validateHashtagFormat,
+  'Хэш-тег должен начинаться с # и содержать только буквы и цифры',
+);
+
+pristine.addValidator(
+  hashtagsInput,
+  validateHashtagsUnique,
+  'Хэш-теги не должны повторяться',
+);
+
+pristine.addValidator(
+  descriptionInput,
+  validateDescription,
+  `Комментарий не должен превышать ${MAX_DESCRIPTION_LENGTH} символов`,
+);
+
+function isTextInputFocused() {
+  return document.activeElement === hashtagsInput
+    || document.activeElement === descriptionInput;
+}
+
+function handleFormKeydown(event) {
+  if (!isEscapeKey(event)) {
+    return;
+  }
+
+  if (hasOpenMessage()) {
+    return;
+  }
+
+  if (isTextInputFocused()) {
+    return;
+  }
+
+  closeUploadForm();
+}
+
+function handleCancelClick() {
+  closeUploadForm();
+}
+
+function handleFormSendSuccess() {
+  closeUploadForm();
+  showSuccess();
+}
+
+function handleFormSendError() {
+  showError();
+}
+
+function handleFormSendFinish() {
+  submitButton.disabled = false;
+}
+
+function closeUploadForm() {
+  uploadOverlay.classList.add(HIDDEN_CLASS);
+  document.body.classList.remove(MODAL_OPEN_CLASS);
+
+  cancelButton.removeEventListener('click', handleCancelClick);
+  uploadForm.removeEventListener('submit', handleFormSubmit);
+  document.removeEventListener('keydown', handleFormKeydown);
+
+  uploadForm.reset();
+  uploadInput.value = '';
+  pristine.reset();
+  resetEffects();
+  resetScale();
+
+  if (uploadPreviewImage.src.startsWith('blob:')) {
+    URL.revokeObjectURL(uploadPreviewImage.src);
+  }
+
+  uploadPreviewImage.src = DEFAULT_PREVIEW_SRC;
+
+  effectPreviews.forEach((preview) => {
+    preview.style.backgroundImage = '';
+  });
+}
+
+function handleFormSubmit(event) {
   event.preventDefault();
 
-  const isValid = pristine.validate();
-  if (!isValid) {return;}
+  const validationResult = pristine.validate();
+
+  if (!validationResult) {
+    return;
+  }
 
   const formData = new FormData(uploadForm);
+  submitButton.disabled = true;
 
   sendData(formData)
-    .then(() => {
-      closeUploadForm();
-      showSuccess();
-    })
-    .catch(() => {
-      showError();
-    });
-});
+    .then(handleFormSendSuccess)
+    .catch(handleFormSendError)
+    .finally(handleFormSendFinish);
+}
 
+function openUploadForm() {
+  uploadOverlay.classList.remove(HIDDEN_CLASS);
+  document.body.classList.add(MODAL_OPEN_CLASS);
 
+  resetScale();
+  resetEffects();
+
+  cancelButton.addEventListener('click', handleCancelClick);
+  uploadForm.addEventListener('submit', handleFormSubmit);
+  document.addEventListener('keydown', handleFormKeydown);
+}
+
+function handleFileChange() {
+  if (uploadInput.files.length === 0) {
+    return;
+  }
+
+  const file = uploadInput.files[0];
+  const fileName = file.name.toLowerCase();
+  const fileTypeMatch = FILE_TYPES.some((fileType) => fileName.endsWith(fileType));
+
+  if (!fileTypeMatch) {
+    showError();
+    uploadInput.value = '';
+    return;
+  }
+
+  const imageUrl = URL.createObjectURL(file);
+  uploadPreviewImage.src = imageUrl;
+
+  effectPreviews.forEach((preview) => {
+    preview.style.backgroundImage = `url(${imageUrl})`;
+  });
+
+  openUploadForm();
+}
+
+uploadInput.addEventListener('change', handleFileChange);
