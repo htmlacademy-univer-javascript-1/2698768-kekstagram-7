@@ -3,18 +3,18 @@ import { renderPictures } from './picture.js';
 import { getData } from './api.js';
 import { initFilters } from './filters.js';
 
-function handleDataLoaded(photos) {
+const onDataLoadSuccess = (photos) => {
   renderPictures(photos);
   initFilters(photos);
-}
+};
 
-function handleDataError() {
-  const errorBlock = document.createElement('div');
-  errorBlock.classList.add('data-error');
-  errorBlock.textContent = 'Не удалось загрузить фотографии. Попробуйте обновить страницу.';
-  document.body.appendChild(errorBlock);
-}
+const onDataLoadError = () => {
+  const errorBlockElement = document.createElement('div');
+  errorBlockElement.classList.add('data-error');
+  errorBlockElement.textContent = 'Не удалось загрузить фотографии. Попробуйте обновить страницу.';
+  document.body.appendChild(errorBlockElement);
+};
 
 getData()
-  .then(handleDataLoaded)
-  .catch(handleDataError);
+  .then(onDataLoadSuccess)
+  .catch(onDataLoadError);

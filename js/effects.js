@@ -11,35 +11,35 @@ const EFFECTS = {
   heat: { min: 1, max: 3, step: 0.1, filter: 'brightness', unit: '' },
 };
 
-const effectsList = document.querySelector('.effects__list');
-const effectLevel = document.querySelector('.img-upload__effect-level');
-const effectLevelValue = document.querySelector('.effect-level__value');
-const effectLevelSlider = document.querySelector('.effect-level__slider');
-const uploadPreview = document.querySelector('.img-upload__preview img');
-const defaultEffectInput = document.querySelector('#effect-none');
+const effectsListElement = document.querySelector('.effects__list');
+const effectLevelElement = document.querySelector('.img-upload__effect-level');
+const effectLevelValueElement = document.querySelector('.effect-level__value');
+const effectLevelSliderElement = document.querySelector('.effect-level__slider');
+const uploadPreviewElement = document.querySelector('.img-upload__preview img');
+const defaultEffectInputElement = document.querySelector('#effect-none');
 
 let currentEffect = DEFAULT_EFFECT;
 
-noUiSlider.create(effectLevelSlider, {
+noUiSlider.create(effectLevelSliderElement, {
   range: { min: 0, max: 1 },
   start: 1,
   step: 0.1,
   connect: 'lower',
 });
 
-function applyFilter(effectValue) {
+const applyFilter = (effectValue) => {
   if (currentEffect === DEFAULT_EFFECT) {
-    effectLevelValue.value = '';
-    uploadPreview.style.filter = 'none';
+    effectLevelValueElement.value = '';
+    uploadPreviewElement.style.filter = 'none';
     return;
   }
 
-  effectLevelValue.value = effectValue;
+  effectLevelValueElement.value = effectValue;
   const effect = EFFECTS[currentEffect];
-  uploadPreview.style.filter = `${effect.filter}(${effectValue}${effect.unit})`;
-}
+  uploadPreviewElement.style.filter = `${effect.filter}(${effectValue}${effect.unit})`;
+};
 
-function handleEffectChange(event) {
+const onEffectsListChange = (event) => {
   if (event.target.name !== 'effect') {
     return;
   }
@@ -48,34 +48,41 @@ function handleEffectChange(event) {
   const effect = EFFECTS[currentEffect];
 
   if (currentEffect === DEFAULT_EFFECT) {
-    effectLevel.classList.add(HIDDEN_CLASS);
+    effectLevelElement.classList.add(HIDDEN_CLASS);
   } else {
-    effectLevel.classList.remove(HIDDEN_CLASS);
+    effectLevelElement.classList.remove(HIDDEN_CLASS);
   }
 
-  effectLevelSlider.noUiSlider.updateOptions({
+  effectLevelSliderElement.noUiSlider.updateOptions({
     range: { min: effect.min, max: effect.max },
     start: effect.max,
     step: effect.step,
   });
 
   applyFilter(effect.max);
-}
+};
 
-function handleSliderUpdate(values) {
+const onSliderUpdate = (values) => {
   const effectValue = parseFloat(values[0]);
   applyFilter(effectValue);
-}
+};
 
-function resetEffects() {
+const resetEffects = () => {
   currentEffect = DEFAULT_EFFECT;
-  defaultEffectInput.checked = true;
-  effectLevel.classList.add(HIDDEN_CLASS);
-  uploadPreview.style.filter = 'none';
-  effectLevelValue.value = '';
-}
+  defaultEffectInputElement.checked = true;
+  effectLevelElement.classList.add(HIDDEN_CLASS);
+  uploadPreviewElement.style.filter = 'none';
+  effectLevelValueElement.value = '';
+};
 
-effectsList.addEventListener('change', handleEffectChange);
-effectLevelSlider.noUiSlider.on('update', handleSliderUpdate);
+const initEffects = () => {
+  effectsListElement.addEventListener('change', onEffectsListChange);
+  effectLevelSliderElement.noUiSlider.on('update', onSliderUpdate);
+};
 
-export { resetEffects };
+const destroyEffects = () => {
+  effectsListElement.removeEventListener('change', onEffectsListChange);
+  effectLevelSliderElement.noUiSlider.off('update');
+};
+
+export { resetEffects, initEffects, destroyEffects };
