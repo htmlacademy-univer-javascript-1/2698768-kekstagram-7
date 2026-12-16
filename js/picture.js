@@ -1,40 +1,40 @@
 import { showBigPicture } from './big-picture.js';
 
-const pictureTemplate = document.querySelector('#picture').content;
-const picturesContainer = document.querySelector('.pictures');
+const pictureTemplateElement = document.querySelector('#picture').content;
+const picturesContainerElement = document.querySelector('.pictures');
 
-function createPicture(photo) {
-  const pictureElement = pictureTemplate.cloneNode(true);
-  const cardLink = pictureElement.querySelector('.picture');
+const createPictureElement = (photo) => {
+  const pictureCloneElement = pictureTemplateElement.cloneNode(true);
+  const pictureLinkElement = pictureCloneElement.querySelector('.picture');
 
-  const image = pictureElement.querySelector('.picture__img');
-  image.src = photo.url;
-  image.alt = photo.description;
+  const pictureImageElement = pictureCloneElement.querySelector('.picture__img');
+  pictureImageElement.src = photo.url;
+  pictureImageElement.alt = photo.description;
 
-  const commentsElement = pictureElement.querySelector('.picture__comments');
-  commentsElement.textContent = photo.comments.length;
+  const commentsCountElement = pictureCloneElement.querySelector('.picture__comments');
+  commentsCountElement.textContent = photo.comments.length;
 
-  const likesElement = pictureElement.querySelector('.picture__likes');
-  likesElement.textContent = photo.likes;
+  const likesCountElement = pictureCloneElement.querySelector('.picture__likes');
+  likesCountElement.textContent = photo.likes;
 
-  function handlePictureClick(event) {
+  const onPictureLinkClick = (event) => {
     event.preventDefault();
     showBigPicture(photo);
-  }
+  };
 
-  cardLink.addEventListener('click', handlePictureClick);
+  pictureLinkElement.addEventListener('click', onPictureLinkClick);
 
-  return pictureElement;
-}
+  return pictureCloneElement;
+};
 
-function renderPictures(photos) {
+const renderPictures = (photos) => {
   const picturesFragment = document.createDocumentFragment();
 
   photos.forEach((photo) => {
-    picturesFragment.appendChild(createPicture(photo));
+    picturesFragment.appendChild(createPictureElement(photo));
   });
 
-  picturesContainer.appendChild(picturesFragment);
-}
+  picturesContainerElement.appendChild(picturesFragment);
+};
 
 export { renderPictures };

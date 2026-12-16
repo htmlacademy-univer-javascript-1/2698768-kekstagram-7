@@ -1,22 +1,22 @@
 import { isEscapeKey } from './utils.js';
 
 const MESSAGE_SELECTOR = '.success, .error';
+const MESSAGE_INNER_SELECTOR = '.success__inner, .error__inner';
 const MESSAGE_BUTTON_SELECTOR = '.success__button, .error__button';
+const MESSAGE_Z_INDEX = '10';
 
-const successTemplate = document.querySelector('#success').content;
-const errorTemplate = document.querySelector('#error').content;
+const successTemplateElement = document.querySelector('#success').content;
+const errorTemplateElement = document.querySelector('#error').content;
 
-function hasOpenMessage() {
-  return document.querySelector(MESSAGE_SELECTOR) !== null;
-}
+const hasOpenMessage = () => document.querySelector(MESSAGE_SELECTOR) !== null;
 
-function hideMessage(messageElement) {
+const hideMessage = (messageElement) => {
   messageElement.remove();
-  document.removeEventListener('keydown', handleEscPress);
-  document.removeEventListener('click', handleOutsideClick);
-}
+  document.removeEventListener('keydown', onDocumentKeydown);
+  document.removeEventListener('click', onDocumentClick);
+};
 
-function handleEscPress(event) {
+function onDocumentKeydown(event) {
   if (!isEscapeKey(event)) {
     return;
   }
@@ -27,9 +27,7 @@ function handleEscPress(event) {
   }
 }
 
-const MESSAGE_INNER_SELECTOR = '.success__inner, .error__inner';
-
-function handleOutsideClick(event) {
+function onDocumentClick(event) {
   const messageElement = document.querySelector(MESSAGE_SELECTOR);
   const innerElement = document.querySelector(MESSAGE_INNER_SELECTOR);
   if (messageElement && innerElement && !innerElement.contains(event.target)) {
@@ -37,36 +35,35 @@ function handleOutsideClick(event) {
   }
 }
 
+const onOutsideClickDelay = () => {
+  document.addEventListener('click', onDocumentClick);
+};
 
-function handleOutsideClickDelay() {
-  document.addEventListener('click', handleOutsideClick);
-}
-
-function showMessage(template) {
-  const messageClone = template.cloneNode(true);
-  const messageElement = messageClone.querySelector(MESSAGE_SELECTOR);
+const showMessage = (templateElement) => {
+  const messageCloneElement = templateElement.cloneNode(true);
+  const messageElement = messageCloneElement.querySelector(MESSAGE_SELECTOR);
   messageElement.classList.remove('hidden');
-  messageElement.style.zIndex = '10';
+  messageElement.style.zIndex = MESSAGE_Z_INDEX;
 
-  document.body.appendChild(messageClone);
+  document.body.appendChild(messageCloneElement);
 
-  function handleCloseClick() {
+  const onCloseButtonClick = () => {
     hideMessage(messageElement);
-  }
+  };
 
-  const closeButton = messageElement.querySelector(MESSAGE_BUTTON_SELECTOR);
-  closeButton.addEventListener('click', handleCloseClick);
+  const closeButtonElement = messageElement.querySelector(MESSAGE_BUTTON_SELECTOR);
+  closeButtonElement.addEventListener('click', onCloseButtonClick);
 
-  document.addEventListener('keydown', handleEscPress);
-  setTimeout(handleOutsideClickDelay, 0);
-}
+  document.addEventListener('keydown', onDocumentKeydown);
+  setTimeout(onOutsideClickDelay, 0);
+};
 
-function showSuccess() {
-  showMessage(successTemplate);
-}
+const showSuccess = () => {
+  showMessage(successTemplateElement);
+};
 
-function showError() {
-  showMessage(errorTemplate);
-}
+const showError = () => {
+  showMessage(errorTemplateElement);
+};
 
 export { showSuccess, showError, hasOpenMessage };

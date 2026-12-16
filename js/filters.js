@@ -1,50 +1,48 @@
 import { debounce } from './utils.js';
 import { renderPictures } from './picture.js';
 
-const filterBlock = document.querySelector('.img-filters');
-const filterForm = document.querySelector('.img-filters__form');
-const picturesContainer = document.querySelector('.pictures');
+const RANDOM_PHOTOS_COUNT = 10;
+
+const filterBlockElement = document.querySelector('.img-filters');
+const filterFormElement = document.querySelector('.img-filters__form');
+const filterButtonElements = filterFormElement.querySelectorAll('.img-filters__button');
+const picturesContainerElement = document.querySelector('.pictures');
 
 let allPhotos = [];
 
-function clearGallery() {
-  const pictures = picturesContainer.querySelectorAll('.picture');
-  pictures.forEach((picture) => picture.remove());
-}
+const clearGallery = () => {
+  const pictureElements = picturesContainerElement.querySelectorAll('.picture');
+  pictureElements.forEach((pictureElement) => pictureElement.remove());
+};
 
-function shuffle(photos) {
+const shufflePhotos = (photos) => {
   const shuffledPhotos = [...photos];
 
-  for (let i = shuffledPhotos.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffledPhotos[i], shuffledPhotos[j]] = [shuffledPhotos[j], shuffledPhotos[i]];
+  for (let currentIndex = shuffledPhotos.length - 1; currentIndex > 0; currentIndex--) {
+    const randomIndex = Math.floor(Math.random() * (currentIndex + 1));
+    [shuffledPhotos[currentIndex], shuffledPhotos[randomIndex]] = [shuffledPhotos[randomIndex], shuffledPhotos[currentIndex]];
   }
 
   return shuffledPhotos;
-}
+};
 
-function getRandomPhotos(photos) {
-  return shuffle(photos).slice(0, 10);
-}
+const getRandomPhotos = (photos) => shufflePhotos(photos).slice(0, RANDOM_PHOTOS_COUNT);
 
-function getDiscussedPhotos(photos) {
-  return [...photos].sort((a, b) => b.comments.length - a.comments.length);
-}
+const getDiscussedPhotos = (photos) => [...photos].sort((firstPhoto, secondPhoto) => secondPhoto.comments.length - firstPhoto.comments.length);
 
-function setActiveButton(activeButton) {
-  const buttons = filterForm.querySelectorAll('.img-filters__button');
-  buttons.forEach((button) => button.classList.remove('img-filters__button--active'));
-  activeButton.classList.add('img-filters__button--active');
-}
+const setActiveButton = (activeButtonElement) => {
+  filterButtonElements.forEach((buttonElement) => buttonElement.classList.remove('img-filters__button--active'));
+  activeButtonElement.classList.add('img-filters__button--active');
+};
 
-function handleDebouncedRender(newPhotos) {
+const renderFilteredPhotos = (newPhotos) => {
   clearGallery();
   renderPictures(newPhotos);
-}
+};
 
-const debouncedRender = debounce(handleDebouncedRender);
+const debouncedRender = debounce(renderFilteredPhotos);
 
-function handleFilterClick(event) {
+const onFilterFormClick = (event) => {
   if (!event.target.classList.contains('img-filters__button')) {
     return;
   }
@@ -60,12 +58,12 @@ function handleFilterClick(event) {
 
   setActiveButton(event.target);
   debouncedRender(filteredPhotos);
-}
+};
 
-function initFilters(photos) {
+const initFilters = (photos) => {
   allPhotos = photos;
-  filterBlock.classList.remove('img-filters--inactive');
-  filterForm.addEventListener('click', handleFilterClick);
-}
+  filterBlockElement.classList.remove('img-filters--inactive');
+  filterFormElement.addEventListener('click', onFilterFormClick);
+};
 
 export { initFilters };
